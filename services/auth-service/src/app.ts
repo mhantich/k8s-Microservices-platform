@@ -1,5 +1,7 @@
 
 import express from "express";
+import { notFound } from "./middleware/notFound.middleware.js";
+import { errorHandler } from "./middleware/error.middleware.js";
 
 const app = express();
 
@@ -11,5 +13,9 @@ app.get("/health", (_req, res) => {
     service: "auth-service"
   });
 });
+
+
+app.use(notFound);
+app.use(errorHandler);
 
 export default app;
