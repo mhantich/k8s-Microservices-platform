@@ -9,7 +9,7 @@ const publicSelect = {
 };
 
 export const findByEmail = (email: string) =>
-  prisma.user.findUnique({ where: { email } }); 
+  prisma.user.findUnique({ where: { email } });
 
 export const findByUsername = (username: string) =>
   prisma.user.findUnique({ where: { username }, select: { id: true } });
@@ -17,9 +17,17 @@ export const findByUsername = (username: string) =>
 export const findById = (id: string) =>
   prisma.user.findUnique({ where: { id }, select: publicSelect });
 
-export const create = ({ username, email, password }: { username: string; email: string; password: string }) =>
+export const create = ({
+  username,
+  email,
+  passwordHash,
+}: {
+  username: string;
+  email: string;
+  passwordHash: string;
+}) =>
   prisma.user.create({
-    data: { username, email, password },
+    data: { username, email, passwordHash },
     select: publicSelect,
   });
 

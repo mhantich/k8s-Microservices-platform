@@ -1,22 +1,34 @@
 
 import "dotenv/config";
 import app from "./app.js";
+import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
 
 const PORT = Number(process.env.PORT) || 3001;
 
-const server = app.listen(PORT, () => {
-  console.log(`Auth Service running on port ${PORT}`);
-});
+const start = async () => {
 
-// Graceful shutdown
-const shutdown = (signal: string) => {
-  console.log(`${signal} received. Shutting down...`);
 
-  server.close(() => {
-    console.log("HTTP server closed.");
-    process.exit(0);
+  await connectDatabase();
+
+  const server = app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`🌍 Environment: ${process.env.NODE_ENV || "development"}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`\n${signal} received, shutting down...`);
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
 };
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+start().catch((error) => {
+  console.error("❌ Failed to start server:", error);
+  process.exit(1);
+});

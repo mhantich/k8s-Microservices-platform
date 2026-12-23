@@ -9,7 +9,7 @@
     "types": ["node"],
 
     // File Structure
-    "rootDir": "./src",
+    "rootDir": "./",
     "outDir": "./dist",
 
     // Type Safety

@@ -3,7 +3,7 @@ import ApiError from "../utils/ApiError.js";
 
 const isProduction = (): boolean => process.env.NODE_ENV === "production";
 
-export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res) => {
   let statusCode = 500;
   let message = "Internal server error";
   let errors: unknown = null;

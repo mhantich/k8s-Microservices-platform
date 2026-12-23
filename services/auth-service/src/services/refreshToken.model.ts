@@ -1,4 +1,5 @@
-import prisma from "../config/prisma.js";
+import { prisma } from "../config/prisma.js";
+
 export const create = ({
   tokenHash,
   userId,
@@ -12,11 +13,10 @@ export const create = ({
     data: { tokenHash, userId, expiresAt },
   });
 
-export const findByHash = (tokenHash:string) =>
+export const findByHash = (tokenHash: string) =>
   prisma.refreshToken.findUnique({ where: { tokenHash } });
 
-
-export const revokeIfActive = async (tokenHash:string) => {
+export const revokeIfActive = async (tokenHash: string) => {
   const { count } = await prisma.refreshToken.updateMany({
     where: {
       tokenHash,
@@ -31,7 +31,7 @@ export const revokeIfActive = async (tokenHash:string) => {
 
   return count;
 };
-export const revokeAllForUser = (userId:number) =>
+export const revokeAllForUser = (userId: string) =>
   prisma.refreshToken.updateMany({
     where: { userId, revokedAt: null },
     data: { revokedAt: new Date() },
