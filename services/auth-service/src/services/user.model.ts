@@ -33,6 +33,6 @@ export const create = ({
 
 export const toPublicUser = (user: any) => {
   if (!user) return null;
-  const { password, ...rest } = user;
+  const { passwordHash, ...rest } = user;
   return rest;
 };

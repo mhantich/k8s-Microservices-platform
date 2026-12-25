@@ -1,113 +1,34 @@
-import crypto from "node:crypto";
-import jwt from "jsonwebtoken";
+import { createHash, randomUUID } from "node:crypto";
 import type { Response } from "express";
-import type { StringValue } from "ms";
+import jwt from "jsonwebtoken";
 
-export const REFRESH_COOKIE_NAME = "refreshToken";
+export type TokenUser = { id: string };
 
-export interface TokenUser {
-  id: string;
-}
-
-
-const isProduction = (): boolean => {
-  return process.env.NODE_ENV === "production";
-};
-
-const requireEnv = (name: string): string => {
+const secret = (name: string) => {
   const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
+  if (!value) throw new Error(`${name} is required`);
   return value;
 };
 
-// ---------- Access token ----------
+const REFRESH_DAYS = 7;
 
-export const generateAccessToken = (user: TokenUser): string => {
-  return jwt.sign(
-    { sub: user.id },
-    requireEnv("JWT_ACCESS_SECRET"),
-    {
-      expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || "15m") as StringValue,
-    }
-  );
-};
+export const generateAccessToken = (user: TokenUser) =>
+  jwt.sign({ sub: user.id }, secret("JWT_ACCESS_SECRET"), { expiresIn: "15m" });
 
-export const verifyAccessToken = (token: string): jwt.JwtPayload | string => {
-  return jwt.verify(token, requireEnv("JWT_ACCESS_SECRET"));
-};
-
-// ---------- Refresh token ----------
-
-interface GeneratedRefreshToken {
-  token: string;
-  expiresAt: Date;
-}
-
-export const generateRefreshToken = (
-  user: TokenUser
-): GeneratedRefreshToken => {
-  const token = jwt.sign(
-    {
-      sub: user.id,
-      jti: crypto.randomUUID(),
-    },
-    requireEnv("JWT_REFRESH_SECRET"),
-    {
-      expiresIn: (process.env.JWT_REFRESH_EXPIRES_IN || "7d") as StringValue,
-    }
-  );
-
-  const decoded = jwt.decode(token);
-
-  if (!decoded || typeof decoded === "string" || !decoded.exp) {
-    throw new Error("Failed to generate refresh token expiration");
-  }
-
-  return {
-    token,
-    expiresAt: new Date(decoded.exp * 1000),
-  };
-};
-
-export const verifyRefreshToken = (
-  token: string
-): jwt.JwtPayload | string => {
-  return jwt.verify(token, requireEnv("JWT_REFRESH_SECRET"));
-};
-
-// ---------- Token hashing ----------
-
-export const hashToken = (token: string): string => {
-  return crypto.createHash("sha256").update(token).digest("hex");
-};
-
-// ---------- Cookie helpers ----------
-
-const cookieOptions = () => ({
-  httpOnly: true,
-  secure: isProduction(),
-  sameSite: (process.env.COOKIE_SAMESITE || "lax") as
-    | "lax"
-    | "strict"
-    | "none",
-  path: "/api/auth",
+export const generateRefreshToken = (user: TokenUser) => ({
+  token: jwt.sign({ sub: user.id, jti: randomUUID() }, secret("JWT_REFRESH_SECRET"), { expiresIn: `${REFRESH_DAYS}d` }),
+  expiresAt: new Date(Date.now() + REFRESH_DAYS * 86_400_000),
 });
 
-export const setRefreshTokenCookie = (
-  res: Response,
-  token: string,
-  expiresAt: Date
-): void => {
-  res.cookie(REFRESH_COOKIE_NAME, token, {
-    ...cookieOptions(),
-    maxAge: Math.max(expiresAt.getTime() - Date.now(), 0),
-  });
-};
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export const clearRefreshTokenCookie = (res: Response): void => {
-  res.clearCookie(REFRESH_COOKIE_NAME, cookieOptions());
+export const setRefreshTokenCookie = (res: Response, token: string, expires: Date) => {
+  res.cookie("refreshToken", token, {
+    httpOnly: true,
+    sameSite: "strict",
+    // Browsers drop Secure cookies over plain HTTP; turn this on once TLS is in place.
+    secure: process.env.COOKIE_SECURE === "true",
+    path: "/api/auth",
+    expires,
+  });
 };

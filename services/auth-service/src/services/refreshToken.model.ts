@@ -27,7 +27,6 @@ export const revokeIfActive = async (tokenHash: string) => {
       revokedAt: new Date(),
     },
   });
-  console.log(`Revoke refresh token: ${tokenHash}, count: ${count}`);
 
   return count;
 };

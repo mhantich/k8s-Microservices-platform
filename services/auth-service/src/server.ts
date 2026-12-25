@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import app from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
@@ -6,8 +5,6 @@ import { connectDatabase, disconnectDatabase } from "./config/prisma.js";
 const PORT = Number(process.env.PORT) || 3001;
 
 const start = async () => {
-
-
   await connectDatabase();
 
   const server = app.listen(PORT, () => {

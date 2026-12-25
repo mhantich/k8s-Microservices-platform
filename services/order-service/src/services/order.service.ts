@@ -19,7 +19,6 @@ type CreateOrderInput = {
 
 export class OrderConflictError extends Error {
   statusCode = 409;
-
   constructor(message: string) {
     super(message);
     this.name = "OrderConflictError";

@@ -1,10 +1,5 @@
-import type { Request, Response, NextFunction } from "express";
-import ApiError from "../utils/ApiError.js";
+import type { RequestHandler } from "express";
 
-export const notFound = (
-  req: Request,
-  _res: Response,
-  next: NextFunction
-): void => {
-  next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
+export const notFound: RequestHandler = (req, res) => {
+  res.status(404).json({ success: false, message: `Not found: ${req.method} ${req.originalUrl}` });
 };
